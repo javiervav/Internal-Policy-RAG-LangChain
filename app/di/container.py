@@ -1,7 +1,7 @@
 from openai import AsyncOpenAI
 
 from app.data.datasources.chroma_vector_store import ChromaVectorStore
-from app.data.datasources.document_local_file_datasource import DocumentLocalFileDatasource
+from app.data.datasources.langchain_document_datasource import LangChainDocumentDatasource
 from app.data.datasources.in_memory_vector_store import InMemoryVectorStore
 from app.data.repositories.vector_store_repository_impl import VectorStoreRepositoryImpl
 from app.data.repositories.document_repository_impl import DocumentRepositoryImpl
@@ -15,7 +15,7 @@ from app.infrastructure.openai_llm_service import OpenAILLMService
 class Container:
 
     def __init__(self):
-        document_datasource = DocumentLocalFileDatasource()
+        document_datasource = LangChainDocumentDatasource()
         document_repository = DocumentRepositoryImpl(document_datasource)
 
         text_chunker = LangChainTextChunker()
