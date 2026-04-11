@@ -27,13 +27,13 @@ class LoadInitialDataUseCase:
             logger.info("Vector store already populated, skipping data load.")
             return
 
-        document = await self._document_repository.load_document()
+        document: str = await self._document_repository.load_document()
 
-        chunks = self._text_chunker.chunk(document)
+        chunks: list[str] = self._text_chunker.chunk(document)
         logger.info(f"Document split into {len(chunks)} chunks.")
 
-        embeddings = await self._embedding_service.embed_texts(chunks)
-        text_embeddings = self._get_text_embeddings(chunks, embeddings)
+        embeddings: list[list[float]] = await self._embedding_service.embed_texts(chunks)
+        text_embeddings: list[TextEmbedding] = self._get_text_embeddings(chunks, embeddings)
         logger.info(f"Generated {len(text_embeddings)} embeddings.")
 
         await self._vector_store_repository.add(text_embeddings)
