@@ -6,7 +6,7 @@ from app.data.datasources.in_memory_vector_store import InMemoryVectorStore
 from app.data.repositories.vector_store_repository_impl import VectorStoreRepositoryImpl
 from app.data.repositories.document_repository_impl import DocumentRepositoryImpl
 from app.infrastructure.openai_embedding_service import OpenAIEmbeddingService
-from app.infrastructure.manual_text_chunker import ManualTextChunker
+from app.infrastructure.langchain_text_chunker import LangChainTextChunker
 from app.domain.usecases.ask_question_use_case import AskQuestionUseCase
 from app.domain.usecases.load_initial_data_use_case import LoadInitialDataUseCase
 from app.infrastructure.openai_llm_service import OpenAILLMService
@@ -18,7 +18,7 @@ class Container:
         document_datasource = DocumentLocalFileDatasource()
         document_repository = DocumentRepositoryImpl(document_datasource)
 
-        text_chunker = ManualTextChunker()
+        text_chunker = LangChainTextChunker()
 
         embedding_service = OpenAIEmbeddingService(client=AsyncOpenAI())
         llm_service = OpenAILLMService(client=AsyncOpenAI(), model="gpt-5-mini")

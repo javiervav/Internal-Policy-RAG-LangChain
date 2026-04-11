@@ -1,24 +1,21 @@
 import pytest
 
-from app.infrastructure.manual_text_chunker import ManualTextChunker
+from app.infrastructure.langchain_text_chunker import LangChainTextChunker
 
 
 @pytest.fixture
 def chunker():
-    return ManualTextChunker()
+    return LangChainTextChunker()
 
 
 def test_chunk_text_should_return_correct_chunks(chunker):
-    text = """
-        Title
-        
-        1. First section
-        Content A
-        
-        2. Second section
-        
-        Content B
-    """
+    text = (
+        "Title\n"
+        "1. First section\n"
+        "Content A\n"
+        "2. Second section\n"
+        "Content B"
+    )
 
     result = chunker.chunk(text)
 
