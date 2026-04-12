@@ -1,11 +1,9 @@
 from openai import AsyncOpenAI
 
-from app.data.datasources.chroma_vector_store import ChromaVectorStore
+from app.data.datasources.langchain_chroma_vector_store import LangChainChromaVectorStore
 from app.data.datasources.langchain_document_datasource import LangChainDocumentDatasource
-from app.data.datasources.in_memory_vector_store import InMemoryVectorStore
 from app.data.repositories.vector_store_repository_impl import VectorStoreRepositoryImpl
 from app.data.repositories.document_repository_impl import DocumentRepositoryImpl
-from app.infrastructure.langchain_embedding_service import LangChainEmbeddingService
 from app.infrastructure.langchain_text_chunker import LangChainTextChunker
 from app.domain.usecases.ask_question_use_case import AskQuestionUseCase
 from app.domain.usecases.load_initial_data_use_case import LoadInitialDataUseCase
@@ -20,22 +18,18 @@ class Container:
 
         text_chunker = LangChainTextChunker()
 
-        embedding_service = LangChainEmbeddingService()
-        llm_service = OpenAILLMService(client=AsyncOpenAI(), model="gpt-5-mini")
+        llm_service = OpenAILLMService(client=AsyncOpenAI(), model="gpt-4o-mini")
 
-        # vector_store_datasource = InMemoryVectorStore()
-        vector_store_datasource = ChromaVectorStore()
+        vector_store_datasource = LangChainChromaVectorStore()
         vector_store_repository = VectorStoreRepositoryImpl(vector_store_datasource)
 
         self.load_initial_data_use_case = LoadInitialDataUseCase(
             document_repository=document_repository,
             vector_store_repository=vector_store_repository,
             text_chunker=text_chunker,
-            embedding_service=embedding_service
         )
 
         self.ask_question_use_case = AskQuestionUseCase(
-            embedding_service=embedding_service,
             vector_store_repository=vector_store_repository,
             llm_service=llm_service,
         )

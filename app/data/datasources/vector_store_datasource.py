@@ -1,17 +1,16 @@
 from abc import ABC, abstractmethod
-from app.domain.models.text_embedding import TextEmbedding
 
 
 class VectorStoreDatasource(ABC):
 
     @abstractmethod
-    async def add(self, text_embeddings: list[TextEmbedding]) -> None:
+    async def add(self, texts: list[str]) -> None:
         pass
 
     @abstractmethod
     async def search_similarities(
             self,
-            embedded_question: list[float],
+            question: str,
             max_results: int,
             threshold: float,
     ) -> list[str]:

@@ -1,7 +1,6 @@
 import logging
 
 from app.domain.repositories.vector_store_repository import VectorStoreRepository
-from app.domain.services.embedding_service import EmbeddingService
 from app.domain.services.llm_service import LLMService
 
 logger = logging.getLogger(__name__)
@@ -15,18 +14,15 @@ class AskQuestionUseCase:
 
     def __init__(
             self,
-            embedding_service: EmbeddingService,
             vector_store_repository: VectorStoreRepository,
             llm_service: LLMService,
     ):
-        self._embedding_service = embedding_service
         self._vector_store_repository = vector_store_repository
         self._llm_service = llm_service
 
     async def execute(self, question) -> str:
-        embedded_question = await self._embedding_service.embed_text(question)
         relevant_documents = await self._vector_store_repository.get_relevant_documents(
-            embedded_question=embedded_question,
+            question=question,
             max_results=MAX_RESULTS,
             threshold=SIMILARITY_THRESHOLD
         )
