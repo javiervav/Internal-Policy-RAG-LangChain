@@ -1,4 +1,4 @@
-from openai import AsyncOpenAI
+from openai._client import AsyncOpenAI
 
 from app.data.datasources.langchain_chroma_vector_store import LangChainChromaVectorStore
 from app.data.datasources.langchain_document_datasource import LangChainDocumentDatasource
@@ -7,6 +7,7 @@ from app.data.repositories.document_repository_impl import DocumentRepositoryImp
 from app.infrastructure.langchain_text_chunker import LangChainTextChunker
 from app.domain.usecases.ask_question_use_case import AskQuestionUseCase
 from app.domain.usecases.load_initial_data_use_case import LoadInitialDataUseCase
+from app.infrastructure.langchain_llm_service import LangChainLLMService
 from app.infrastructure.openai_llm_service import OpenAILLMService
 
 
@@ -18,7 +19,7 @@ class Container:
 
         text_chunker = LangChainTextChunker()
 
-        llm_service = OpenAILLMService(client=AsyncOpenAI(), model="gpt-4o-mini")
+        llm_service = LangChainLLMService()
 
         vector_store_datasource = LangChainChromaVectorStore()
         vector_store_repository = VectorStoreRepositoryImpl(vector_store_datasource)
