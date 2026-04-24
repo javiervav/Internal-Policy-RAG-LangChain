@@ -1,12 +1,13 @@
 # Internal Policy RAG
 
-This project uses a Retrieval-Augmented Generation (RAG) approach to query and extract information from TechSolutions S.L.'s internal policy document.
+This project uses a Retrieval-Augmented Generation (RAG) approach to query and extract information from TechSolutions S.L.'s internal policy document. It is built with **LangChain** and follows **Clean Architecture** principles.
 
 ## Features
 
 - Retrieval-Augmented Generation (RAG) over internal documents
 - Clean Architecture with clear separation of concerns
-- Pluggable vector store (Chroma / in-memory)
+- LangChain LCEL pipeline for retrieval and generation
+- Persistent vector store with Chroma
 - REST API with FastAPI
 - Automated evaluation pipeline (LLM-as-judge)
 - Simple UI for interaction
@@ -15,22 +16,47 @@ This project uses a Retrieval-Augmented Generation (RAG) approach to query and e
 
 ![UI Screenshot](https://github.com/user-attachments/assets/35197c68-a24a-483a-b27a-9a3c4fab9bee)
 
+## RAG Pipeline
+
+There are two flows: **indexing** (run once on startup) and **querying** (every `/ask` request).
+
+```mermaid
+flowchart TD
+    subgraph Indexing ["Indexing — on startup"]
+        A[PDF file] --> B[PyPDFLoader]
+        B --> C[Raw text]
+        C --> D[LangChainTextChunker split by section + RecursiveCharacterTextSplitter]
+        D --> E[Text chunks]
+        E --> F[OpenAIEmbeddings text-embedding-3-small]
+        F --> G[(Chroma persistent store)]
+    end
+
+    subgraph Querying ["Querying — POST /ask"]
+        H[User question] --> I[Chroma retriever similarity score threshold]
+        G --> I
+        I --> J[Top-k relevant chunks]
+        J --> K[ChatPromptTemplate system prompt + context + question]
+        H --> K
+        K --> L[gpt-4o-mini]
+        L --> M[Answer]
+    end
+```
+
 ## Architecture
 
-The project follows **Clean Architecture**.
+The project follows **Clean Architecture**. Dependencies only point inward: infrastructure and data layers depend on the domain, never the other way around.
 
 ```
 app/
-├── api/             # Entry point
-├── domain/          # Core business
-│   ├── models/
+├── api/             # Entry point (FastAPI)
+├── domain/          # Core business logic — no framework dependencies
 │   ├── repositories/
 │   ├── services/
 │   └── usecases/
 ├── data/            # Repository & datasource implementations
 │   ├── datasources/
 │   └── repositories/
-├── infrastructure/  # External service implementations
+├── infrastructure/  # External service implementations (LangChain)
 └── di/              # Dependency injection container
 ```
 
@@ -38,30 +64,27 @@ app/
 
 The heart of the application. Contains no external dependencies — only pure Python and abstract interfaces.
 
-- **Models** — Core data structures (e.g. `TextEmbedding`).
 - **Repository interfaces** — Abstract contracts for data access (`DocumentRepository`, `VectorStoreRepository`). The domain defines *what* it needs, not *how* it is implemented.
-- **Service interfaces** — Abstract contracts for external capabilities (`EmbeddingService`, `LLMService`, `TextChunker`).
+- **Service interfaces** — Abstract contracts for external capabilities (`RAGService`, `TextChunker`).
 - **Use cases** — Orchestrate the business logic:
-  - `LoadInitialDataUseCase` — Reads source documents, splits them into chunks, generates embeddings, and stores them in the vector store.
-  - `AskQuestionUseCase` — Embeds the user's question, retrieves the most similar document chunks from the vector store, and sends them as context to the LLM to produce a grounded answer.
+  - `LoadInitialDataUseCase` — Reads source documents, splits them into chunks, and stores them in the vector store.
+  - `AskQuestionUseCase` — Delegates to `RAGService` to retrieve relevant chunks and produce a grounded answer.
 
 ### Data layer (`app/data/`)
 
 Implements the repository interfaces defined in the domain.
 
 - **Datasources** — Low-level I/O abstractions:
-  - `DocumentLocalFileDatasource` — Reads PDF documents from the local filesystem.
-  - `ChromaVectorStore` — Persists embeddings and documents to disk using [Chroma](https://www.trychroma.com/), with cosine similarity as the distance metric. The store survives server restarts, so documents are only indexed once.
-  - `InMemoryVectorStore` — Alternative in-memory implementation using NumPy cosine similarity. Useful for testing or lightweight setups where persistence is not needed.
-- **Repositories** — Implement the domain repository interfaces by composing one or more datasources (`DocumentRepositoryImpl`, `VectorStoreRepositoryImpl`).
+  - `LangChainDocumentDatasource` — Reads PDF documents from the local filesystem using LangChain's `PyPDFLoader`.
+  - `LangChainChromaVectorStore` — Persists text chunks to disk using [Chroma](https://www.trychroma.com/) and OpenAI embeddings (`text-embedding-3-small`), with cosine similarity. The store survives server restarts, so documents are only indexed once.
+- **Repositories** — Implement the domain repository interfaces by composing datasources (`DocumentRepositoryImpl`, `VectorStoreRepositoryImpl`).
 
 ### Infrastructure layer (`app/infrastructure/`)
 
-Implements the service interfaces defined in the domain using third-party libraries and external APIs.
+Implements the service interfaces defined in the domain using LangChain.
 
-- `OpenAIEmbeddingService` — Calls the OpenAI Embeddings API (`text-embedding-3-small`) to convert text into vector representations.
-- `OpenAILLMService` — Calls the OpenAI Chat Completions API to generate answers given a question and retrieved context.
-- `ManualTextChunker` — Splits raw document text into smaller chunks suitable for embedding and retrieval.
+- `LangChainAskQuestionChain` — Implements `RAGService`. Builds an **LCEL pipeline** that retrieves relevant document chunks from Chroma and sends them as context to `gpt-4o-mini` to produce a grounded answer.
+- `LangChainTextChunker` — Implements `TextChunker`. Splits documents by section headers first, then uses `RecursiveCharacterTextSplitter` for sections that exceed the chunk size.
 
 ### API layer (`app/api/`)
 
@@ -79,10 +102,11 @@ The `Container` class wires together all concrete implementations and injects th
 | Concern | Library |
 | --- | --- |
 | REST API | FastAPI + Uvicorn |
-| LLM & Embeddings | OpenAI API |
-| PDF parsing | pypdf |
-| Vector store | Chroma (persistent, cosine similarity) |
-| Vector similarity | NumPy (in-memory) |
+| LLM | LangChain + OpenAI (`gpt-4o-mini`) |
+| Embeddings | LangChain + OpenAI (`text-embedding-3-small`) |
+| PDF parsing | LangChain `PyPDFLoader` |
+| Text splitting | LangChain `RecursiveCharacterTextSplitter` |
+| Vector store | LangChain + Chroma (persistent, cosine similarity) |
 | Testing | pytest + pytest-asyncio |
 
 ## Setup
@@ -128,10 +152,5 @@ PYTHONPATH=. python eval/run_eval.py
 
 Example result:
 ```
-Average score: 2.6/3.0 (5 questions)
+Average score: 3.0/3.0 (5 questions)
 ```
-
-**Key insight:** The evaluation revealed a failure case where the system returned an empty answer despite relevant information existing in the document. This highlights:
-
-- The importance of retrieval quality (top-k, thresholds)
-- The value of automated evaluation in identifying edge cases
