@@ -10,8 +10,5 @@ class VectorStoreRepositoryImpl(VectorStoreRepository):
     async def add(self, texts: list[str]) -> None:
         await self._vector_store_datasource.add(texts)
 
-    async def get_relevant_documents(self, question: str, max_results: int, threshold: float) -> list[str]:
-        return await self._vector_store_datasource.search_similarities(question, max_results, threshold)
-
     async def is_empty(self) -> bool:
         return await self._vector_store_datasource.is_empty()

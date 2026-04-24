@@ -1,6 +1,6 @@
 import asyncio
 from langchain_chroma import Chroma
-from langchain_core.documents import Document
+from langchain_core.vectorstores import VectorStoreRetriever
 from langchain_openai import OpenAIEmbeddings
 from app.data.datasources.vector_store_datasource import VectorStoreDatasource
 
@@ -24,11 +24,8 @@ class LangChainChromaVectorStore(VectorStoreDatasource):
         result = await asyncio.to_thread(self._store.get)
         return len(result["ids"]) == 0
 
-    async def search_similarities(
-            self,
-            question: str,
-            max_results: int,
-            threshold: float,
-    ) -> list[str]:
-        results: list[tuple[Document, float]] = await self._store.asimilarity_search_with_relevance_scores(question, k=max_results)
-        return [doc.page_content for doc, score in results if score >= threshold]
+    def get_retriever(self, k: int, score_threshold: float) -> VectorStoreRetriever:
+        return self._store.as_retriever(
+            search_type="similarity_score_threshold",
+            search_kwargs={"k": k, "score_threshold": score_threshold},
+        )

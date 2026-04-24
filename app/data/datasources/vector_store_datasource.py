@@ -8,14 +8,5 @@ class VectorStoreDatasource(ABC):
         pass
 
     @abstractmethod
-    async def search_similarities(
-            self,
-            question: str,
-            max_results: int,
-            threshold: float,
-    ) -> list[str]:
-        pass
-
-    @abstractmethod
     async def is_empty(self) -> bool:
         pass

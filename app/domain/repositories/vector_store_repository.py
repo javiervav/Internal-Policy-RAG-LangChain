@@ -8,9 +8,5 @@ class VectorStoreRepository(ABC):
         pass
 
     @abstractmethod
-    async def get_relevant_documents(self, question: str, max_results: int, threshold: float) -> list[str]:
-        pass
-
-    @abstractmethod
     async def is_empty(self) -> bool:
         pass
